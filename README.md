@@ -4,8 +4,8 @@
 
 | | |
 |---|---|
-| Student | Ahmed Shabaan |
-| Group | ______ (write your group name and the names of the members here) |
+| Student | Ahmed Mohamed Shabaan Kotb |
+| Submission | Individual submission (no group members) |
 | Course | IS421 - Object Oriented Database |
 | Language / library | Java 11+, JPA (javax.persistence 2.2), ObjectDB 2.9.6 |
 | Database file | `katakeet.odb` (in the project root, created by the program) |
@@ -59,7 +59,7 @@ All entities use `@Id` + `@GeneratedValue`. `PaymentType` is an `@Enumerated(Enu
 | Aggregates COUNT / SUM / AVG / MIN / MAX | `countBatches`, `countPayments`, `totalPayments`, `averageSellPrice`, `minMaxBuyPrice` |
 | Bonus: GUI | `com.katakeet.ui.MainFrame` - 5 tabs (customers, suppliers, batches, money, reports) |
 | `.odb` file inside the repository | `katakeet.odb` |
-| README with student name and group | this file |
+| README with the student's name | this file |
 
 Queries worth explaining in the viva:
 
