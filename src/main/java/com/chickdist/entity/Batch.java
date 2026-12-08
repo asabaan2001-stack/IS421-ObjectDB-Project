@@ -1,12 +1,10 @@
-package com.katakeet.entity;
+package com.chickdist.entity;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
 import javax.persistence.*;
 
 /**
- * Batch = دفعة كتاكيت (one purchase from a supplier, sold to one customer).
+ * Batch = one purchase of chicks from a supplier, sold to one customer.
  */
 @Entity
 @NamedQueries({
@@ -40,14 +38,6 @@ public class Batch {
     /** Many batches -> one supplier. */
     @ManyToOne
     private Supplier supplier;
-
-    /** 1 batch -> many payments. */
-    @OneToMany(mappedBy = "batch")
-    private List<Payment> payments = new ArrayList<Payment>();
-
-    /** 1 batch -> 1 delivery note. */
-    @OneToOne(cascade = CascadeType.ALL)
-    private DeliveryNote deliveryNote;
 
     public Batch() {
     }
@@ -114,21 +104,6 @@ public class Batch {
         this.supplier = supplier;
         if (supplier != null && !supplier.getBatches().contains(this)) {
             supplier.getBatches().add(this);
-        }
-    }
-
-    public List<Payment> getPayments() {
-        return payments;
-    }
-
-    public DeliveryNote getDeliveryNote() {
-        return deliveryNote;
-    }
-
-    public void setDeliveryNote(DeliveryNote deliveryNote) {
-        this.deliveryNote = deliveryNote;
-        if (deliveryNote != null) {
-            deliveryNote.setBatch(this);
         }
     }
 

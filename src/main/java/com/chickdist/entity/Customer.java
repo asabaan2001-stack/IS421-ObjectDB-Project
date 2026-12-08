@@ -1,11 +1,11 @@
-package com.katakeet.entity;
+package com.chickdist.entity;
 
 import java.util.ArrayList;
 import java.util.List;
 import javax.persistence.*;
 
 /**
- * Customer = عميل (poultry farm owner / trader who buys chicks).
+ * Customer = the farm owner or trader who buys chicks.
  */
 @Entity
 @NamedQueries({
@@ -27,18 +27,14 @@ public class Customer {
 
     private String governorate;
 
-    /** Minimum quantity the customer accepts in one deal (أقل كمية). */
+    /** Minimum quantity the customer accepts in one deal. */
     private int minQuantity;
 
     /** 1 customer -> many batches. */
     @OneToMany(mappedBy = "customer")
     private List<Batch> batches = new ArrayList<Batch>();
 
-    /** 1 customer -> many payments. */
-    @OneToMany(mappedBy = "customer")
-    private List<Payment> payments = new ArrayList<Payment>();
-
-    /** Many customers <-> many suppliers (preferred suppliers of a customer). */
+    /** Many customers <-> many suppliers (the suppliers a customer prefers). */
     @ManyToMany
     private List<Supplier> preferredSuppliers = new ArrayList<Supplier>();
 
@@ -92,16 +88,12 @@ public class Customer {
         return batches;
     }
 
-    public List<Payment> getPayments() {
-        return payments;
-    }
-
     public List<Supplier> getPreferredSuppliers() {
         return preferredSuppliers;
     }
 
     public void addPreferredSupplier(Supplier supplier) {
-        if (!preferredSuppliers.contains(supplier)) {
+        if (supplier != null && !preferredSuppliers.contains(supplier)) {
             preferredSuppliers.add(supplier);
         }
     }

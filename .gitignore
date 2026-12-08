@@ -4,3 +4,5 @@ sources.txt
 .idea/
 *.iml
 out/
+log/
+*.odb$

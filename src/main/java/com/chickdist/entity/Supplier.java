@@ -1,11 +1,11 @@
-package com.katakeet.entity;
+package com.chickdist.entity;
 
 import java.util.ArrayList;
 import java.util.List;
 import javax.persistence.*;
 
 /**
- * Supplier = شركة / مورد (hatchery that sells day-old chicks).
+ * Supplier = the hatchery that sells day-old chicks.
  */
 @Entity
 @NamedQueries({
@@ -23,10 +23,10 @@ public class Supplier {
     @Column(nullable = false)
     private String name;
 
-    /** Today's price per chick (سعر النهاردة). */
+    /** Today's price per chick. */
     private double todayPrice;
 
-    /** Average chick weight in grams (الوزن). */
+    /** Average chick weight in grams. */
     private double weight;
 
     /** 1 supplier -> many batches. */

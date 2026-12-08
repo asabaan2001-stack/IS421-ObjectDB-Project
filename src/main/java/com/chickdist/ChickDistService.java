@@ -1,11 +1,8 @@
-package com.katakeet;
+package com.chickdist;
 
-import com.katakeet.entity.Batch;
-import com.katakeet.entity.Customer;
-import com.katakeet.entity.DeliveryNote;
-import com.katakeet.entity.Payment;
-import com.katakeet.entity.PaymentType;
-import com.katakeet.entity.Supplier;
+import com.chickdist.entity.Batch;
+import com.chickdist.entity.Customer;
+import com.chickdist.entity.Supplier;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -23,14 +20,14 @@ import javax.persistence.TypedQuery;
  * All database work of the project goes through this class:
  * CRUD through EntityManager inside transactions, plus the JPQL queries.
  */
-public class KatakeetService implements AutoCloseable {
+public class ChickDistService implements AutoCloseable {
 
-    public static final String PERSISTENCE_UNIT = "katakeet-pu";
+    public static final String PERSISTENCE_UNIT = "chickdist-pu";
 
     private final EntityManagerFactory emf;
     private final EntityManager em;
 
-    public KatakeetService() {
+    public ChickDistService() {
         emf = Persistence.createEntityManagerFactory(PERSISTENCE_UNIT);
         em = emf.createEntityManager();
     }
@@ -106,9 +103,9 @@ public class KatakeetService implements AutoCloseable {
                 rollback();
                 throw new IllegalArgumentException("Customer " + id + " does not exist");
             }
-            if (!customer.getBatches().isEmpty() || !customer.getPayments().isEmpty()) {
+            if (!customer.getBatches().isEmpty()) {
                 rollback();
-                throw new IllegalStateException("Cannot delete a customer who still has batches or payments");
+                throw new IllegalStateException("Cannot delete a customer who still has batches");
             }
             em.remove(customer);
             commit();
@@ -183,7 +180,7 @@ public class KatakeetService implements AutoCloseable {
     // ------------------------------------------------------------------
 
     public Batch createBatch(LocalDate date, int quantity, double sellPrice, double buyPrice,
-                             long customerId, long supplierId, String driverName, String plateNumber) {
+                             long customerId, long supplierId) {
         Customer customer = em.find(Customer.class, customerId);
         Supplier supplier = em.find(Supplier.class, supplierId);
         if (customer == null) {
@@ -195,9 +192,6 @@ public class KatakeetService implements AutoCloseable {
         Batch batch = new Batch(date, quantity, sellPrice, buyPrice);
         batch.setCustomer(customer);
         batch.setSupplier(supplier);
-        if (driverName != null && !driverName.trim().isEmpty()) {
-            batch.setDeliveryNote(new DeliveryNote(driverName.trim(), plateNumber, false));
-        }
         try {
             begin();
             em.persist(batch);
@@ -241,103 +235,8 @@ public class KatakeetService implements AutoCloseable {
                 rollback();
                 throw new IllegalArgumentException("Batch " + id + " does not exist");
             }
-            if (!batch.getPayments().isEmpty()) {
-                rollback();
-                throw new IllegalStateException("Cannot delete a batch that already has payments");
-            }
-            DeliveryNote note = batch.getDeliveryNote();
-            batch.setDeliveryNote(null);
-            if (note != null) {
-                em.remove(note);
-            }
             em.remove(batch);
             commit();
-        } catch (RuntimeException ex) {
-            rollback();
-            throw ex;
-        }
-    }
-
-    // ------------------------------------------------------------------
-    // CRUD - Payment
-    // ------------------------------------------------------------------
-
-    public Payment createPayment(LocalDate date, double amount, PaymentType type, long customerId, long batchId) {
-        Customer customer = em.find(Customer.class, customerId);
-        if (customer == null) {
-            throw new IllegalArgumentException("Customer " + customerId + " does not exist");
-        }
-        Payment payment = new Payment(date, amount, type);
-        payment.setCustomer(customer);
-        if (batchId > 0) {
-            Batch batch = em.find(Batch.class, batchId);
-            if (batch == null) {
-                throw new IllegalArgumentException("Batch " + batchId + " does not exist");
-            }
-            payment.setBatch(batch);
-        }
-        try {
-            begin();
-            em.persist(payment);
-            commit();
-            return payment;
-        } catch (RuntimeException ex) {
-            rollback();
-            throw ex;
-        }
-    }
-
-    public Payment findPayment(long id) {
-        return em.find(Payment.class, id);
-    }
-
-    public Payment updatePayment(long id, LocalDate date, double amount, PaymentType type) {
-        try {
-            begin();
-            Payment payment = em.find(Payment.class, id);
-            if (payment == null) {
-                rollback();
-                return null;
-            }
-            payment.setDate(date);
-            payment.setAmount(amount);
-            payment.setType(type);
-            commit();
-            return payment;
-        } catch (RuntimeException ex) {
-            rollback();
-            throw ex;
-        }
-    }
-
-    public void deletePayment(long id) {
-        try {
-            begin();
-            Payment payment = em.find(Payment.class, id);
-            if (payment == null) {
-                rollback();
-                throw new IllegalArgumentException("Payment " + id + " does not exist");
-            }
-            em.remove(payment);
-            commit();
-        } catch (RuntimeException ex) {
-            rollback();
-            throw ex;
-        }
-    }
-
-    /** Mark a batch delivery as arrived (or not) - a small update inside a transaction. */
-    public Batch markDelivered(long batchId, boolean delivered) {
-        try {
-            begin();
-            Batch batch = em.find(Batch.class, batchId);
-            if (batch == null || batch.getDeliveryNote() == null) {
-                rollback();
-                return null;
-            }
-            batch.getDeliveryNote().setDelivered(delivered);
-            commit();
-            return batch;
         } catch (RuntimeException ex) {
             rollback();
             throw ex;
@@ -365,16 +264,16 @@ public class KatakeetService implements AutoCloseable {
         return em.createNamedQuery("Supplier.findAll", Supplier.class).getResultList();
     }
 
-    /** @NamedQuery Payment.findAll */
-    public List<Payment> findAllPayments() {
-        return em.createNamedQuery("Payment.findAll", Payment.class).getResultList();
-    }
-
     /** @NamedQuery Supplier.findByMaxPrice - named parameter :price */
     public List<Supplier> findSuppliersUpToPrice(double maxPrice) {
         return em.createNamedQuery("Supplier.findByMaxPrice", Supplier.class)
                 .setParameter("price", maxPrice)
                 .getResultList();
+    }
+
+    /** @NamedQuery Batch.findAll */
+    public List<Batch> findAllBatches() {
+        return em.createNamedQuery("Batch.findAll", Batch.class).getResultList();
     }
 
     /** @NamedQuery Batch.findBetweenDates - two named parameters */
@@ -386,7 +285,7 @@ public class KatakeetService implements AutoCloseable {
     }
 
     /** TypedQuery with no parameters. */
-    public List<Batch> findAllBatches() {
+    public List<Batch> findAllBatchesByDateDesc() {
         TypedQuery<Batch> query = em.createQuery("SELECT b FROM Batch b ORDER BY b.date DESC", Batch.class);
         return query.getResultList();
     }
@@ -401,7 +300,7 @@ public class KatakeetService implements AutoCloseable {
         return query.getResultList();
     }
 
-    /** TypedQuery returning rows of (batch, customer name, supplier name, profit). */
+    /** TypedQuery returning rows of (batch id, date, customer, supplier, quantity, profit). */
     public List<Object[]> profitPerBatch() {
         TypedQuery<Object[]> query = em.createQuery(
                 "SELECT b.id, b.date, c.name, s.name, b.quantity, "
@@ -417,14 +316,20 @@ public class KatakeetService implements AutoCloseable {
         return em.createQuery("SELECT COUNT(b) FROM Batch b", Long.class).getSingleResult();
     }
 
-    /** Aggregate: COUNT on payments. */
-    public long countPayments() {
-        return em.createQuery("SELECT COUNT(p) FROM Payment p", Long.class).getSingleResult();
+    /** Aggregate: COUNT on customers. */
+    public long countCustomers() {
+        return em.createQuery("SELECT COUNT(c) FROM Customer c", Long.class).getSingleResult();
     }
 
-    /** Aggregate: SUM. */
-    public double totalPayments() {
-        Double sum = em.createQuery("SELECT SUM(p.amount) FROM Payment p", Double.class).getSingleResult();
+    /** Aggregate: COUNT on suppliers. */
+    public long countSuppliers() {
+        return em.createQuery("SELECT COUNT(s) FROM Supplier s", Long.class).getSingleResult();
+    }
+
+    /** Aggregate: SUM - total value of all chicks sold. */
+    public double totalSold() {
+        Double sum = em.createQuery("SELECT SUM(b.sellPrice * b.quantity) FROM Batch b", Double.class)
+                .getSingleResult();
         return sum == null ? 0 : sum;
     }
 
@@ -443,18 +348,9 @@ public class KatakeetService implements AutoCloseable {
         return new double[] { min, max };
     }
 
-    /** GROUP BY + SUM with a plain Query: money paid per customer. */
+    /** GROUP BY + SUM with a plain Query: value of chicks sold per customer. */
     @SuppressWarnings("unchecked")
-    public List<Object[]> paidPerCustomer() {
-        Query query = em.createQuery(
-                "SELECT c.name, SUM(p.amount) FROM Payment p JOIN p.customer c "
-              + "GROUP BY c.name ORDER BY c.name");
-        return query.getResultList();
-    }
-
-    /** GROUP BY + SUM: value of chicks sold per customer. */
-    @SuppressWarnings("unchecked")
-    public List<Object[]> purchasedPerCustomer() {
+    public List<Object[]> soldPerCustomer() {
         Query query = em.createQuery(
                 "SELECT c.name, SUM(b.sellPrice * b.quantity) FROM Batch b JOIN b.customer c "
               + "GROUP BY c.name ORDER BY c.name");
@@ -473,27 +369,31 @@ public class KatakeetService implements AutoCloseable {
     }
 
     /**
-     * Customer balances: value bought - money paid = what is still owed.
-     * Built from two grouped queries and joined in memory by customer name.
+     * One row per customer: batches, value sold and total profit.
+     * Built from a grouped query plus the batches of each customer.
      */
-    public List<String[]> customerBalances() {
-        Map<String, Double> bought = new LinkedHashMap<String, Double>();
-        for (Object[] row : purchasedPerCustomer()) {
-            bought.put((String) row[0], ((Number) row[1]).doubleValue());
+    public List<String[]> customerSummary() {
+        Map<String, Double> sold = new LinkedHashMap<String, Double>();
+        for (Object[] row : soldPerCustomer()) {
+            sold.put((String) row[0], ((Number) row[1]).doubleValue());
         }
-        Map<String, Double> paid = new LinkedHashMap<String, Double>();
-        for (Object[] row : paidPerCustomer()) {
-            paid.put((String) row[0], ((Number) row[1]).doubleValue());
+        Map<String, Integer> count = new LinkedHashMap<String, Integer>();
+        Map<String, Double> profit = new LinkedHashMap<String, Double>();
+        for (Batch batch : findAllBatchesByDateDesc()) {
+            String name = batch.getCustomer() == null ? "-" : batch.getCustomer().getName();
+            Integer current = count.get(name);
+            count.put(name, current == null ? 1 : current + 1);
+            Double total = profit.get(name);
+            profit.put(name, (total == null ? 0 : total) + batch.getProfit());
         }
         List<String[]> result = new ArrayList<String[]>();
-        for (Map.Entry<String, Double> entry : bought.entrySet()) {
-            double totalBought = entry.getValue();
-            double totalPaid = paid.containsKey(entry.getKey()) ? paid.get(entry.getKey()) : 0;
+        for (Map.Entry<String, Double> entry : sold.entrySet()) {
+            String name = entry.getKey();
             result.add(new String[] {
-                    entry.getKey(),
-                    String.format("%.2f", totalBought),
-                    String.format("%.2f", totalPaid),
-                    String.format("%.2f", totalBought - totalPaid)
+                    name,
+                    String.valueOf(count.containsKey(name) ? count.get(name) : 0),
+                    String.format("%.2f", entry.getValue()),
+                    String.format("%.2f", profit.containsKey(name) ? profit.get(name) : 0)
             });
         }
         return result;

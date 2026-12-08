@@ -18,7 +18,7 @@ echo [2/3] copy persistence.xml ...
 xcopy /E /I /Y src\main\resources\* classes\ >nul
 
 echo [3/3] ObjectDB enhancer ...
-java -cp "%CP%" com.objectdb.Enhancer -cp classes com.katakeet.entity.Customer com.katakeet.entity.Supplier com.katakeet.entity.Batch com.katakeet.entity.Payment com.katakeet.entity.DeliveryNote
+java -cp "%CP%" com.objectdb.Enhancer -cp classes com.chickdist.entity.Customer com.chickdist.entity.Supplier com.chickdist.entity.Batch
 if errorlevel 1 goto :error
 
 echo BUILD OK
