@@ -448,7 +448,8 @@ public class MainFrame extends JFrame {
         Object[][] data = new Object[rows.size()][6];
         for (int i = 0; i < rows.size(); i++) {
             Object[] row = rows.get(i);
-            data[i] = new Object[] { row[0], row[1], row[2], row[3], row[4], row[5] };
+            data[i] = new Object[] { row[0], row[1], row[2], row[3], row[4],
+                    String.format("%.2f", ((Number) row[5]).doubleValue()) };
         }
         setReport(new Object[] { "Batch", "Date", "Customer", "Supplier", "Quantity", "Profit" }, data);
         status("Profit per batch: " + rows.size() + " rows.");
